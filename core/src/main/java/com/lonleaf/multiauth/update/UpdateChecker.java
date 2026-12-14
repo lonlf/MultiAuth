@@ -22,6 +22,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 更新检查：通过 GitHub Releases API 查询最新版本。
@@ -35,6 +37,14 @@ public class UpdateChecker {
 
     /** 更新来源仓库*/
     private static final String DEFAULT_REPOSITORY = "lonlf/MultiAuth";
+
+    /**
+     * 从 tag/name 中提取版本号。GitHub release 的 tag_name 不一定是版本号
+     * （例如当前 release 的 tag 是 "r"，而 name 是 "0.6.1"）。
+     * 允许 v 前缀与预发布后缀，如 v0.7.1、0.7.1-beta.1。
+     */
+    private static final Pattern VERSION_TOKEN = Pattern.compile(
+            "(?i)(?<![0-9A-Za-z])v?(\\d+(?:\\.\\d+)+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?)(?![0-9A-Za-z])");
 
     private final Logger logger;
     private final String repository;
@@ -162,15 +172,45 @@ public class UpdateChecker {
                     continue;
                 }
                 String tag = json.get("tag_name").getAsString();
+                String name = json.has("name") && !json.get("name").isJsonNull()
+                        ? json.get("name").getAsString() : "";
                 String publishedAt = json.has("published_at") ? json.get("published_at").getAsString() : "";
                 String htmlUrl = json.has("html_url") ? json.get("html_url").getAsString() : "";
-                if (tag == null || tag.isBlank()) {
+                String version = resolveReleaseVersion(tag, name);
+                if (version == null || version.isBlank()) {
                     continue;
                 }
-                return new UpdateInfo(tag, publishedAt, htmlUrl, false);
+                return new UpdateInfo(version, publishedAt, htmlUrl, false);
             }
             return null; // master 分支尚无 release
         }
+    }
+
+    /**
+     * 解析 release 的版本号：优先 tag_name 中的版本号，其次 release name 中的版本号。
+     * 两者都没有版本号时退回原始 tag（保持旧行为，便于展示/诊断）。
+     */
+    static String resolveReleaseVersion(String tag, String name) {
+        String version = extractVersion(tag);
+        if (version != null) {
+            return version;
+        }
+        version = extractVersion(name);
+        if (version != null) {
+            return version;
+        }
+        return tag != null && !tag.isBlank() ? tag : name;
+    }
+
+    private static String extractVersion(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        Matcher matcher = VERSION_TOKEN.matcher(text);
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+        return null;
     }
 
     /**
