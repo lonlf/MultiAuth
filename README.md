@@ -14,6 +14,7 @@ MultiAuth is a Minecraft authentication plugin supporting mixed verification of 
 - **Dual platform support**: Spigot/Paper standalone mode + Velocity proxy mode
 - **Database support**: SQLite (default) + MySQL (HikariCP connection pool, optional SSL)
 - **Database backups**: scheduled backups + automatic cleanup of old backups + SQLite↔MySQL bidirectional migration
+- **Player playtime stats**: first login, last logout, total playtime, today's playtime, continuous online time (configurable offline grace); Velocity records in proxy mode; `/multiauth stats` and PlaceholderAPI support
 - **Internationalization**: zh_cn / en_gb bilingual (more in the future), 140+ message keys, hot reload
 
 ## Quick Start
@@ -125,6 +126,7 @@ cross-server-use-mojang-uuid = true
 | `/multiauth status` | — | View plugin status (version, database, mode, Mojang API, player statistics) (admin) |
 | `/multiauth backup` | — | Manual backup (admin) |
 | `/multiauth info [player]` | — | View account info (no arg = self; others require admin; shows type/UUID/first join/last IP/geo/online status, plus logout location and associated accounts for admins) |
+| `/multiauth stats [player]` | — | View playtime stats (first login/last logout/total/today/continuous online; self by default, any player for admins) |
 | `/multiauth unregister <player>` | — | Unregister account (admin) |
 | `/vmultiauth *` | — | Velocity console command |
 
@@ -132,8 +134,9 @@ cross-server-use-mojang-uuid = true
 
 | Permission Node | Default | Description |
 |---|---|---|
-| `multiauth.admin` | OP | Admin commands (reload/status/backup/migrate/unregister) and `info` for any player |
+| `multiauth.admin` | OP | Admin commands (reload/status/backup/migrate/unregister) and `info`/`stats` for any player |
 | `multiauth.info` | All players | `info` to view your own account info |
+| `multiauth.stats` | All players | `stats` to view your own playtime stats |
 
 ### Minimal Configuration
 

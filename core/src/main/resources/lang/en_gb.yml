@@ -193,7 +193,7 @@ verify_packet_handler_missing=[VERIFY] packet_handler not found
 verify_connection_failed=[VERIFY] Failed to get Connection: {0}
 
 # Commands
-cmd_help=MultiAuth Commands:\n  /multiauth reload  - Reload config\n  /multiauth status  - Show plugin status\n  /multiauth backup  - Force database backup\n  /multiauth migrate <type> - Migrate database (sqlite|mysql)\n  /multiauth info <player> - View offline player account info\n  /multiauth unregister <player> - Delete offline player account
+cmd_help=MultiAuth Commands:\n  /multiauth reload  - Reload config\n  /multiauth status  - Show plugin status\n  /multiauth backup  - Force database backup\n  /multiauth migrate <type> - Migrate database (sqlite|mysql)\n  /multiauth info <player> - View offline player account info\n  /multiauth stats [player] - View playtime stats\n  /multiauth unregister <player> - Delete offline player account
 cmd_no_permission=§cYou don't have permission to use this command.
 cmd_status=MultiAuth Status:\n  Version: {0}\n  Database: {1}\n  Mode: {2}\n  Mojang API: {3}\n  Total Historic Players: {4}\n  Premium Players: {5}
 cmd_reload_success=§aConfig reloaded successfully
@@ -408,3 +408,36 @@ sec_geo_db_failed_deny_log=[AUDIT] Login denied for {0} - geolocation security c
 auth_state_authmanager_missing_log=[AUTH] AuthManager not initialized, cannot determine player type, {0} treated as offline player (fail-closed)
 sec_increment_ip_account_failed=[SEC] Failed to increment ip account count for {0}: {1}
 sec_decrement_ip_account_failed=[SEC] Failed to decrement ip account count for {0}: {1}
+
+# Player playtime stats
+stats_backfill_failed=[STATS] Failed to backfill historical player stats: {0}
+stats_get_failed=[STATS] Failed to load stats for {0}
+stats_save_failed=[STATS] Failed to save stats for {0}
+stats_flush_failed=[STATS] Failed to flush playtime for {0}
+stats_recover_failed=[STATS] Failed to recover dangling stats sessions: {0}
+stats_recovered=[STATS] Recovered {0} dangling session(s); last logout approximated from updated_at
+stats_timezone_invalid=[STATS] Invalid timezone "{0}", falling back to server timezone {1}
+stats_boundary_invalid=[STATS] Invalid day boundary "{0}", falling back to 00:00
+stats_continuity_total_less_than_single=[STATS] Total allowed offline time ({0}s) is smaller than single allowed offline time ({1}s); both limits will be applied
+stats_clock_info=[STATS] timezone={0}, day boundary={1}, max offline={2}s, max total offline={3}s
+stats_meta_save_failed=[STATS] Failed to save stats metadata
+stats_meta_load_failed=[STATS] Failed to load stats metadata
+stats_meta_fallback=[STATS] Failed to read Velocity stats config ({0}), falling back to local config
+stats_start_failed=[STATS] Failed to start stats service: {0}
+stats_unknown=unknown
+stats_duration_days={0}d {1}h {2}m
+stats_duration_hours={0}h {1}m
+stats_duration_minutes={0}m
+stats_duration_seconds={0}s
+stats_duration_zero=0m
+cmd_stats_usage=§eUsage: /multiauth stats [player]
+cmd_stats_self_only=§cYou can only view your own stats.
+cmd_stats_disabled=§cStats are disabled.
+cmd_stats_no_record=§cNo stats found for {0}.
+cmd_stats_header=§6Playtime stats for {0}:
+cmd_stats_first_login=\n§7First login: §f{0}
+cmd_stats_last_logout=\n§7Last logout: §f{0}
+cmd_stats_total_playtime=\n§7Total playtime: §f{0}
+cmd_stats_today_playtime=\n§7Today's playtime ({1}): §f{0}
+cmd_stats_streak_playtime=\n§7Continuous online time: §f{0}
+cmd_stats_streak_offline=\n§7Offline grace used this run: §f{0} / {1}

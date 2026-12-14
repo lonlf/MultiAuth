@@ -13,6 +13,7 @@ MultiAuth 是一个支持正版与离线玩家混合验证的 Minecraft 认证�
 - **双平台支持**：Spigot/Paper 独立模式 + Velocity 代理模式
 - **数据库支持**：SQLite（默认）+ MySQL（HikariCP 连接池，可选 SSL）
 - **数据库备份**：定时备份 + 旧备份自动清理 + SQLite↔MySQL 双向迁移
+- **玩家游玩统计**：首次登录、上次离线、总游玩时间、当日游玩时间、连续在线时长（可配置离线宽限）；proxy 模式由 Velocity 记账；支持 `/multiauth stats` 与 PlaceholderAPI
 - **国际化**：zh_cn / en_gb 双语(未来更多)，140+ 消息键，热重载
 
 ## 快速开始
@@ -126,6 +127,7 @@ cross-server-use-mojang-uuid = true
 | `/multiauth status`              | —                             | 查看插件状态（版本/数据库/模式/API/玩家统计，管理员） |
 | `/multiauth backup`              | —                             | 手动备份（管理员）     |
 | `/multiauth info [player]`       | —                             | 查看账号信息（玩家查自己，管理员可查任意玩家；含类型/UUID/首次进入/最后IP/地理位置/在线状态，管理员额外显示登出地点与关联账号） |
+| `/multiauth stats [player]`      | —                             | 查看游玩统计（首次登录/上次离线/总时长/今日时长/连续在线；玩家查自己，管理员可查任意玩家） |
 | `/multiauth unregister <player>` | —                             | 注销账号（管理员）     |
 | `/vmultiauth *`                  | _                             | Velocity控制台命令 |
 
@@ -133,8 +135,9 @@ cross-server-use-mojang-uuid = true
 
 | 权限节点 | 默认 | 说明 |
 |---|---|---|
-| `multiauth.admin` | OP | 管理命令（reload/status/backup/migrate/unregister）及 `info` 查询任意玩家 |
+| `multiauth.admin` | OP | 管理命令（reload/status/backup/migrate/unregister）及 `info`/`stats` 查询任意玩家 |
 | `multiauth.info` | 所有玩家 | `info` 查询自己的账号信息 |
+| `multiauth.stats` | 所有玩家 | `stats` 查询自己的游玩统计 |
 
 ### 最小配置
 

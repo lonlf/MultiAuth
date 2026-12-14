@@ -8,6 +8,7 @@ import com.lonleaf.multiauth.db.SQLiteManager;
 import com.lonleaf.multiauth.geo.IpGeoService;
 import com.lonleaf.multiauth.mojang.MojangApiService;
 import com.lonleaf.multiauth.mojang.MojangSessionService;
+import com.lonleaf.multiauth.stats.StatsService;
 import com.lonleaf.multiauth.update.UpdateChecker;
 
 import java.nio.file.Files;
@@ -32,6 +33,9 @@ public class Core {
     private volatile AuthManager authManager;
     private volatile IpGeoService ipGeoService;
     private volatile UpdateChecker updateChecker;
+    private volatile StatsService statsService;
+    /** 是否作为游玩统计的记账端（proxy 模式由 Velocity 记账，独立模式由 Spigot 记账） */
+    private volatile boolean statsRecorder;
     private volatile String currentVersion = "";
     private final Logger logger;
     private final Path dataDirectory;
@@ -73,9 +77,12 @@ public class Core {
             this.mojangApiService = new MojangApiService(true, config.getFallbackApiUrls(), logger, config.getMojangRequestLimit());
             logger.fine(Messages.get(Messages.CORE_API_INIT_DEBUG));
         }
-
         // 初始化 AuthManager
         this.authManager = new AuthManager(database, mojangService, mojangApiService);
+
+        // 玩家游玩统计：数据库就绪后创建并启动（平台需在 init 前调用 setStatsRecorder）
+        this.statsService = new StatsService(database, config, logger, statsRecorder);
+        this.statsService.start();
 
         // 初始化 IP 地理位置服务（供命令展示 geo 信息与安全模块复用；配置禁用时内部直接置为不可用）
         this.ipGeoService = new IpGeoService(config, dataDirectory, logger);
@@ -313,6 +320,12 @@ public class Core {
         MojangSessionService oldMojangService = this.mojangService;
         MojangApiService oldMojangApiService = this.mojangApiService;
 
+        // 切库前先用旧库 flush 在线统计会话，避免数据写到已断开的旧连接
+        StatsService currentStats = this.statsService;
+        if (dbChanged && currentStats != null) {
+            currentStats.flushAll(false);
+        }
+
         // 先停止定时任务（heartbeat/backup），避免在 database 断开/重建期间
         // heartbeat 在旧实例上调用 connect() 导致 SQLite 文件锁冲突或连接泄漏
         if (scheduler != null) {
@@ -334,6 +347,14 @@ public class Core {
                 databaseHealthy = false;
                 logger.severe(Messages.DB_INIT_FAILED);
             }
+        }
+
+        // 统计服务保持同一实例：切库时重绑数据库并清空在线会话，配置重载只更新设置
+        if (statsService != null) {
+            if (dbChanged) {
+                statsService.setDatabase(database);
+            }
+            statsService.updateConfig(newConfig);
         }
 
         boolean proxyMode = Boolean.TRUE.equals(newConfig.isProxy());
@@ -446,6 +467,14 @@ public class Core {
                 logger.warning(Messages.get(Messages.CORE_CLOSE_MOJANG_API_FAILED, e.getMessage()));
             }
         }
+        // 关服前结算在线统计会话（必须在断开数据库之前）
+        if (statsService != null) {
+            try {
+                statsService.shutdown();
+            } catch (Exception e) {
+                logger.warning(Messages.get(Messages.CORE_CLEANUP_ERROR, e.getMessage()));
+            }
+        }
         try {
             if (database != null) database.disconnect();
         } catch (Exception e) {
@@ -471,6 +500,22 @@ public class Core {
     /** 返回 Core 使用的 logger（供平台模块统一日志级别控制） */
     public Logger getLogger() {
         return logger;
+    }
+
+    public StatsService getStatsService() {
+        return statsService;
+    }
+
+    /**
+     * 设置游玩统计记账角色。平台需在 {@link #init()} 之前调用：
+     * Spigot 传 {@code !proxy}，Velocity 传 {@code true}。
+     */
+    public void setStatsRecorder(boolean recorder) {
+        this.statsRecorder = recorder;
+        StatsService service = this.statsService;
+        if (service != null) {
+            service.setRecorder(recorder);
+        }
     }
 
     public boolean isDatabaseHealthy() {

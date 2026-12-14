@@ -47,6 +47,8 @@ public class ReloadCommand implements Command {
         // 确保 AuthService/安全管理器注入的是新数据库引用而非已断开的旧实例
         if (core != null) {
             core.reload(config.getConfig());
+            // proxy 设置变化时同步统计记账角色（proxy 切换需重启才能完全生效，此处保持引用一致）
+            core.setStatsRecorder(!config.isProxy());
         }
         plugin.reloadSecurityServices();
         // proxy 模式切换仅靠 reload 无法完全生效（PacketEvents 依赖、server.properties/spigot.yml 等

@@ -193,7 +193,7 @@ verify_packet_handler_missing=[VERIFY] packet_handler 未找到
 verify_connection_failed=[VERIFY] 获取 Connection 失败：{0}
 
 # 命令相关
-cmd_help=MultiAuth 命令：\n  /multiauth reload  - 重载配置\n  /multiauth status  - 查看插件状态\n  /multiauth backup  - 强制备份数据库\n  /multiauth migrate <type> - 迁移数据库 (sqlite|mysql)\n  /multiauth info <玩家> - 查看离线玩家账号信息\n  /multiauth unregister <玩家> - 删除离线玩家账号
+cmd_help=MultiAuth 命令：\n  /multiauth reload  - 重载配置\n  /multiauth status  - 查看插件状态\n  /multiauth backup  - 强制备份数据库\n  /multiauth migrate <type> - 迁移数据库 (sqlite|mysql)\n  /multiauth info <玩家> - 查看离线玩家账号信息\n  /multiauth stats [玩家] - 查看游玩统计\n  /multiauth unregister <玩家> - 删除离线玩家账号
 cmd_no_permission=§c你没有权限执行此命令。
 cmd_status=MultiAuth 状态：\n  版本: {0}\n  数据库: {1}\n  模式: {2}\n  Mojang API: {3}\n  总历史玩家数: {4}\n  正版玩家数: {5}
 cmd_reload_success=§a配置重新加载成功
@@ -408,3 +408,36 @@ sec_geo_db_failed_deny_log=[AUDIT] 拒绝登录 {0}：异地登录安全检测�
 auth_state_authmanager_missing_log=[AUTH] AuthManager 未初始化，无法判断玩家类型，{0} 按离线玩家处理（fail-closed）
 sec_increment_ip_account_failed=[SEC] 递增 IP {0} 的账号计数失败: {1}
 sec_decrement_ip_account_failed=[SEC] 递减 IP {0} 的账号计数失败: {1}
+
+# 玩家游玩统计
+stats_backfill_failed=[STATS] 回填历史玩家统计失败: {0}
+stats_get_failed=[STATS] 读取玩家 {0} 的统计失败
+stats_save_failed=[STATS] 保存玩家 {0} 的统计失败
+stats_flush_failed=[STATS] 结算玩家 {0} 的游玩时长失败
+stats_recover_failed=[STATS] 恢复未闭合统计会话失败: {0}
+stats_recovered=[STATS] 已恢复 {0} 个未闭合会话（离线时间按 updated_at 近似）
+stats_timezone_invalid=[STATS] 无效时区 "{0}"，回退到服务器时区 {1}
+stats_boundary_invalid=[STATS] 无效日界 "{0}"，回退到 00:00
+stats_continuity_total_less_than_single=[STATS] 总容许离线时长({0}s)小于单次容许离线时长({1}s)，将同时按两个限制判定
+stats_clock_info=[STATS] 时区={0}，日界={1}，单次离线容许={2}s，总离线容许={3}s
+stats_meta_save_failed=[STATS] 保存统计配置元数据失败
+stats_meta_load_failed=[STATS] 读取统计配置元数据失败
+stats_meta_fallback=[STATS] 读取 Velocity 统计配置失败({0})，回退本地配置
+stats_start_failed=[STATS] 启动统计服务失败: {0}
+stats_unknown=未知
+stats_duration_days={0}天{1}小时{2}分钟
+stats_duration_hours={0}小时{1}分钟
+stats_duration_minutes={0}分钟
+stats_duration_seconds={0}秒
+stats_duration_zero=0分钟
+cmd_stats_usage=§e用法：/multiauth stats [玩家]
+cmd_stats_self_only=§c你只能查看自己的统计。
+cmd_stats_disabled=§c统计功能已关闭。
+cmd_stats_no_record=§c未找到玩家 {0} 的统计记录。
+cmd_stats_header=§6玩家 {0} 的游玩统计：
+cmd_stats_first_login=\n§7首次登录: §f{0}
+cmd_stats_last_logout=\n§7上次离线: §f{0}
+cmd_stats_total_playtime=\n§7总游玩时间: §f{0}
+cmd_stats_today_playtime=\n§7今日游玩（{1}）: §f{0}
+cmd_stats_streak_playtime=\n§7连续在线时长: §f{0}
+cmd_stats_streak_offline=\n§7本轮离线宽限: §f{0} / {1}

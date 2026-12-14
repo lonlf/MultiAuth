@@ -34,6 +34,7 @@ Deployed servers are not rewritten automatically; edit `language` manually or de
 | `backup` | — | Scheduled backups, backup dir, max count |
 | `auth` | — | All offline registration/login options (below) |
 | `session` | — | Session timeout (minutes, 0 = no auto-login resumption) |
+| `stats` | — | Player playtime stats (timezone/day boundary/offline grace, see below) |
 
 ### auth section (offline registration & login)
 
@@ -42,6 +43,24 @@ Deployed servers are not rewritten automatically; edit `language` manually or de
 - **Spawn & location**: `login-spawn-point` (teleport point for unauthenticated joins), `return-last-location` (return to the last quit location after login)
 - **Post-login behavior**: `force-survival` (force survival mode)
 - **Security** (`auth.security`): failed-attempt counters and cooldowns, per-IP account limits, IP-change warnings, geo-IP anomaly detection, login history
+
+### stats section (player playtime stats)
+
+```yaml
+stats:
+  enabled: true
+  flush-interval-seconds: 60
+  timezone: ""            # empty = server local timezone, e.g. Asia/Shanghai
+  day-boundary: "00:00"   # stats day boundary HH:mm
+  continuity:
+    max-offline-seconds: 300        # max allowed single offline gap (seconds)
+    max-total-offline-seconds: 1800 # max total allowed offline time per streak (seconds)
+```
+
+- `enabled`: master switch (Velocity is authoritative in proxy mode)
+- `flush-interval-seconds`: playtime flush interval, minimum 10 seconds
+- `timezone` / `day-boundary`: stats day definition; times earlier than the boundary belong to the previous stats day
+- `continuity`: continuous online rule; online duration counts only online seconds, and exceeding the offline limit resets the streak at the next login
 
 ## Velocity config.toml
 
@@ -53,6 +72,7 @@ Structure is mostly the same as the Spigot side; main differences:
 | `auth-list` | Auth list (Velocity side) |
 | `session-sync-secret` | Session sync secret (must match the Spigot side) |
 | `mojang-api` / `database` / `backup` | Same meaning as the Spigot side |
+| `stats` | Player playtime stats; in proxy mode Velocity records stats and Spigot is read-only, automatically using the timezone/day boundary/thresholds from here |
 
 There is no `auth` section (offline registration/login is handled by Spigot backends) and no `proxy` option (Velocity is always the proxy side).
 

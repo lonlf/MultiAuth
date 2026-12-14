@@ -10,6 +10,7 @@ import com.lonleaf.multiauth.command.commands.Command;
 import com.lonleaf.multiauth.command.commands.InfoCommand;
 import com.lonleaf.multiauth.command.commands.MigrateCommand;
 import com.lonleaf.multiauth.command.commands.ReloadCommand;
+import com.lonleaf.multiauth.command.commands.StatsCommand;
 import com.lonleaf.multiauth.command.commands.StatusCommand;
 import com.lonleaf.multiauth.command.commands.UnregisterCommand;
 import org.bukkit.command.PluginCommand;
@@ -29,6 +30,7 @@ public class CommandManager {
     private final Command backupCommand;
     private final Command statusCommand;
     private final Command infoCommand;
+    private final Command statsCommand;
     private final Command unregisterCommand;
 
     /** 所有子命令（按注册顺序遍历） */
@@ -41,11 +43,12 @@ public class CommandManager {
         this.backupCommand = new BackupCommand(core);
         this.statusCommand = new StatusCommand((MultiAuth) plugin, core, config);
         this.infoCommand = new InfoCommand(plugin, core, authService, config);
+        this.statsCommand = new StatsCommand(core);
         this.unregisterCommand = new UnregisterCommand((MultiAuth) plugin, authService);
 
         this.subCommands = List.of(
                 reloadCommand, migrateCommand, backupCommand,
-                statusCommand, infoCommand, unregisterCommand
+                statusCommand, infoCommand, statsCommand, unregisterCommand
         );
 
         registerCommands();
@@ -91,6 +94,12 @@ public class CommandManager {
                     }
                     yield infoCommand.completeList(args);
                 }
+                case "stats" -> {
+                    if (!sender.hasPermission("multiauth.admin")) {
+                        yield List.of(sender.getName());
+                    }
+                    yield statsCommand.completeList(args);
+                }
                 case "unregister" -> unregisterCommand.completeList(args);
                 default -> List.of();
             };
@@ -106,10 +115,16 @@ public class CommandManager {
             subs.add("backup");
             subs.add("status");
             subs.add("info");
+            subs.add("stats");
             subs.add("unregister");
-        } else if (sender.hasPermission("multiauth.info")) {
-            // 普通玩家仅可查询自己的信息
-            subs.add("info");
+        } else {
+            if (sender.hasPermission("multiauth.info")) {
+                // 普通玩家仅可查询自己的信息
+                subs.add("info");
+            }
+            if (sender.hasPermission("multiauth.stats")) {
+                subs.add("stats");
+            }
         }
         // 复用 Command 接口的 filter 默认方法逻辑
         if (prefix == null || prefix.isEmpty()) {

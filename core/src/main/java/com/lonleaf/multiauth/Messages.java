@@ -480,6 +480,39 @@ public class Messages {
     public static volatile String UPDATE_STATUS_CURRENT;
     public static volatile String UPDATE_STATUS_LATEST;
 
+    // --- 玩家游玩统计 ---
+    public static volatile String STATS_BACKFILL_FAILED;
+    public static volatile String STATS_GET_FAILED;
+    public static volatile String STATS_SAVE_FAILED;
+    public static volatile String STATS_FLUSH_FAILED;
+    public static volatile String STATS_RECOVER_FAILED;
+    public static volatile String STATS_RECOVERED;
+    public static volatile String STATS_TIMEZONE_INVALID;
+    public static volatile String STATS_BOUNDARY_INVALID;
+    public static volatile String STATS_CONTINUITY_TOTAL_LESS_THAN_SINGLE;
+    public static volatile String STATS_CLOCK_INFO;
+    public static volatile String STATS_META_SAVE_FAILED;
+    public static volatile String STATS_META_LOAD_FAILED;
+    public static volatile String STATS_META_FALLBACK;
+    public static volatile String STATS_START_FAILED;
+    public static volatile String STATS_UNKNOWN;
+    public static volatile String STATS_DURATION_DAYS;
+    public static volatile String STATS_DURATION_HOURS;
+    public static volatile String STATS_DURATION_MINUTES;
+    public static volatile String STATS_DURATION_SECONDS;
+    public static volatile String STATS_DURATION_ZERO;
+    public static volatile String CMD_STATS_USAGE;
+    public static volatile String CMD_STATS_SELF_ONLY;
+    public static volatile String CMD_STATS_DISABLED;
+    public static volatile String CMD_STATS_NO_RECORD;
+    public static volatile String CMD_STATS_HEADER;
+    public static volatile String CMD_STATS_FIRST_LOGIN;
+    public static volatile String CMD_STATS_LAST_LOGOUT;
+    public static volatile String CMD_STATS_TOTAL_PLAYTIME;
+    public static volatile String CMD_STATS_TODAY_PLAYTIME;
+    public static volatile String CMD_STATS_STREAK_PLAYTIME;
+    public static volatile String CMD_STATS_STREAK_OFFLINE;
+
     // ==================== 初始化 ====================
 
     /**
@@ -961,7 +994,7 @@ public class Messages {
         VERIFY_HANDLER_ROLLBACK_DEBUG = messages.getOrDefault("verify_handler_rollback_debug",
                 "[DEBUG] Failed to rollback {0} handler: {1}");
 
-        CMD_HELP = messages.getOrDefault("cmd_help", "MultiAuth Commands:\n  /multiauth reload  - Reload config\n  /multiauth status  - Show plugin status\n  /multiauth backup  - Force database backup\n  /multiauth migrate <type> - Migrate database (sqlite|mysql)");
+        CMD_HELP = messages.getOrDefault("cmd_help", "MultiAuth Commands:\n  /multiauth reload  - Reload config\n  /multiauth status  - Show plugin status\n  /multiauth backup  - Force database backup\n  /multiauth migrate <type> - Migrate database (sqlite|mysql)\n  /multiauth info <player> - View offline player account info\n  /multiauth stats [player] - View playtime stats\n  /multiauth unregister <player> - Delete offline player account");
         CMD_NO_PERMISSION = messages.getOrDefault("cmd_no_permission", "§cYou don't have permission to use this command.");
         CMD_STATUS = messages.getOrDefault("cmd_status", "MultiAuth Status:\n  Version: {0}\n  Database: {1}\n  Mode: {2}\n  Mojang API: {3}\n  Total Historic Players: {4}\n  Premium Players: {5}");
         CMD_RELOAD_SUCCESS = messages.getOrDefault("cmd_reload_success", "§aConfig reloaded successfully");
@@ -1256,6 +1289,65 @@ public class Messages {
                 "§e[MultiAuth] §aNew version available: §f{0} §a(current: {1}) §7§o{2}");
         UPDATE_STATUS_CURRENT = messages.getOrDefault("update_status_current", "§7Current version: §f{0}");
         UPDATE_STATUS_LATEST = messages.getOrDefault("update_status_latest", "§7Latest version: §f{0}");
+
+        // 玩家游玩统计
+        STATS_BACKFILL_FAILED = messages.getOrDefault("stats_backfill_failed",
+                "[STATS] Failed to backfill historical player stats: {0}");
+        STATS_GET_FAILED = messages.getOrDefault("stats_get_failed",
+                "[STATS] Failed to load stats for {0}");
+        STATS_SAVE_FAILED = messages.getOrDefault("stats_save_failed",
+                "[STATS] Failed to save stats for {0}");
+        STATS_FLUSH_FAILED = messages.getOrDefault("stats_flush_failed",
+                "[STATS] Failed to flush playtime for {0}");
+        STATS_RECOVER_FAILED = messages.getOrDefault("stats_recover_failed",
+                "[STATS] Failed to recover dangling stats sessions: {0}");
+        STATS_RECOVERED = messages.getOrDefault("stats_recovered",
+                "[STATS] Recovered {0} dangling session(s); last logout approximated from updated_at");
+        STATS_TIMEZONE_INVALID = messages.getOrDefault("stats_timezone_invalid",
+                "[STATS] Invalid timezone \"{0}\", falling back to server timezone {1}");
+        STATS_BOUNDARY_INVALID = messages.getOrDefault("stats_boundary_invalid",
+                "[STATS] Invalid day boundary \"{0}\", falling back to 00:00");
+        STATS_CONTINUITY_TOTAL_LESS_THAN_SINGLE = messages.getOrDefault(
+                "stats_continuity_total_less_than_single",
+                "[STATS] Total allowed offline time ({0}s) is smaller than single allowed offline time ({1}s); both limits will be applied");
+        STATS_CLOCK_INFO = messages.getOrDefault("stats_clock_info",
+                "[STATS] timezone={0}, day boundary={1}, max offline={2}s, max total offline={3}s");
+        STATS_META_SAVE_FAILED = messages.getOrDefault("stats_meta_save_failed",
+                "[STATS] Failed to save stats metadata");
+        STATS_META_LOAD_FAILED = messages.getOrDefault("stats_meta_load_failed",
+                "[STATS] Failed to load stats metadata");
+        STATS_META_FALLBACK = messages.getOrDefault("stats_meta_fallback",
+                "[STATS] Failed to read Velocity stats config ({0}), falling back to local config");
+        STATS_START_FAILED = messages.getOrDefault("stats_start_failed",
+                "[STATS] Failed to start stats service: {0}");
+        STATS_UNKNOWN = messages.getOrDefault("stats_unknown", "unknown");
+        STATS_DURATION_DAYS = messages.getOrDefault("stats_duration_days", "{0}d {1}h {2}m");
+        STATS_DURATION_HOURS = messages.getOrDefault("stats_duration_hours", "{0}h {1}m");
+        STATS_DURATION_MINUTES = messages.getOrDefault("stats_duration_minutes", "{0}m");
+        STATS_DURATION_SECONDS = messages.getOrDefault("stats_duration_seconds", "{0}s");
+        STATS_DURATION_ZERO = messages.getOrDefault("stats_duration_zero", "0m");
+        CMD_STATS_USAGE = messages.getOrDefault("cmd_stats_usage",
+                "§eUsage: /multiauth stats [player]");
+        CMD_STATS_SELF_ONLY = messages.getOrDefault("cmd_stats_self_only",
+                "§cYou can only view your own stats.");
+        CMD_STATS_DISABLED = messages.getOrDefault("cmd_stats_disabled",
+                "§cStats are disabled.");
+        CMD_STATS_NO_RECORD = messages.getOrDefault("cmd_stats_no_record",
+                "§cNo stats found for {0}.");
+        CMD_STATS_HEADER = messages.getOrDefault("cmd_stats_header",
+                "§6Playtime stats for {0}:");
+        CMD_STATS_FIRST_LOGIN = messages.getOrDefault("cmd_stats_first_login",
+                "\n§7First login: §f{0}");
+        CMD_STATS_LAST_LOGOUT = messages.getOrDefault("cmd_stats_last_logout",
+                "\n§7Last logout: §f{0}");
+        CMD_STATS_TOTAL_PLAYTIME = messages.getOrDefault("cmd_stats_total_playtime",
+                "\n§7Total playtime: §f{0}");
+        CMD_STATS_TODAY_PLAYTIME = messages.getOrDefault("cmd_stats_today_playtime",
+                "\n§7Today's playtime ({1}): §f{0}");
+        CMD_STATS_STREAK_PLAYTIME = messages.getOrDefault("cmd_stats_streak_playtime",
+                "\n§7Continuous online time: §f{0}");
+        CMD_STATS_STREAK_OFFLINE = messages.getOrDefault("cmd_stats_streak_offline",
+                "\n§7Offline grace used this run: §f{0} / {1}");
 
         LOGGER.info("Messages verified: " + messages.size() + " entries loaded for lang=" + currentLang);
     }
@@ -1555,7 +1647,7 @@ public class Messages {
             sb.append("verify_connection_failed=[VERIFY] 获取 Connection 失败：{0}\n\n");
 
             sb.append("# 命令相关\n");
-            sb.append("cmd_help=MultiAuth 命令：\\n  /multiauth reload  - 重载配置\\n  /multiauth status  - 查看插件状态\\n  /multiauth backup  - 强制备份数据库\\n  /multiauth migrate <type> - 迁移数据库 (sqlite|mysql)\\n  /multiauth info <玩家> - 查看离线玩家账号信息\\n  /multiauth unregister <玩家> - 删除离线玩家账号\n");
+            sb.append("cmd_help=MultiAuth 命令：\\n  /multiauth reload  - 重载配置\\n  /multiauth status  - 查看插件状态\\n  /multiauth backup  - 强制备份数据库\\n  /multiauth migrate <type> - 迁移数据库 (sqlite|mysql)\\n  /multiauth info <玩家> - 查看离线玩家账号信息\\n  /multiauth stats [玩家] - 查看游玩统计\\n  /multiauth unregister <玩家> - 删除离线玩家账号\n");
             sb.append("cmd_no_permission=§c你没有权限执行此命令。\n");
             sb.append("cmd_status=MultiAuth 状态：\\n  版本: {0}\\n  数据库: {1}\\n  模式: {2}\\n  Mojang API: {3}\\n  总历史玩家数: {4}\\n  正版玩家数: {5}\n");
             sb.append("cmd_reload_success=§a配置重新加载成功\n");
@@ -1666,6 +1758,39 @@ public class Messages {
             sb.append("update_notify_player=§e[MultiAuth] §a发现新版本 §f{0} §a(当前: {1}) §7§o{2}\n");
             sb.append("update_status_current=§7当前版本: §f{0}\n");
             sb.append("update_status_latest=§7最新版本: §f{0}\n");
+
+            sb.append("# 玩家游玩统计\n");
+            sb.append("stats_backfill_failed=[STATS] 回填历史玩家统计失败: {0}\n");
+            sb.append("stats_get_failed=[STATS] 读取玩家 {0} 的统计失败\n");
+            sb.append("stats_save_failed=[STATS] 保存玩家 {0} 的统计失败\n");
+            sb.append("stats_flush_failed=[STATS] 结算玩家 {0} 的游玩时长失败\n");
+            sb.append("stats_recover_failed=[STATS] 恢复未闭合统计会话失败: {0}\n");
+            sb.append("stats_recovered=[STATS] 已恢复 {0} 个未闭合会话（离线时间按 updated_at 近似）\n");
+            sb.append("stats_timezone_invalid=[STATS] 无效时区 \"{0}\"，回退到服务器时区 {1}\n");
+            sb.append("stats_boundary_invalid=[STATS] 无效日界 \"{0}\"，回退到 00:00\n");
+            sb.append("stats_continuity_total_less_than_single=[STATS] 总容许离线时长({0}s)小于单次容许离线时长({1}s)，将同时按两个限制判定\n");
+            sb.append("stats_clock_info=[STATS] 时区={0}，日界={1}，单次离线容许={2}s，总离线容许={3}s\n");
+            sb.append("stats_meta_save_failed=[STATS] 保存统计配置元数据失败\n");
+            sb.append("stats_meta_load_failed=[STATS] 读取统计配置元数据失败\n");
+            sb.append("stats_meta_fallback=[STATS] 读取 Velocity 统计配置失败({0})，回退本地配置\n");
+            sb.append("stats_start_failed=[STATS] 启动统计服务失败: {0}\n");
+            sb.append("stats_unknown=未知\n");
+            sb.append("stats_duration_days={0}天{1}小时{2}分钟\n");
+            sb.append("stats_duration_hours={0}小时{1}分钟\n");
+            sb.append("stats_duration_minutes={0}分钟\n");
+            sb.append("stats_duration_seconds={0}秒\n");
+            sb.append("stats_duration_zero=0分钟\n");
+            sb.append("cmd_stats_usage=§e用法：/multiauth stats [玩家]\n");
+            sb.append("cmd_stats_self_only=§c你只能查看自己的统计。\n");
+            sb.append("cmd_stats_disabled=§c统计功能已关闭。\n");
+            sb.append("cmd_stats_no_record=§c未找到玩家 {0} 的统计记录。\n");
+            sb.append("cmd_stats_header=§6玩家 {0} 的游玩统计：\n");
+            sb.append("cmd_stats_first_login=\\n§7首次登录: §f{0}\n");
+            sb.append("cmd_stats_last_logout=\\n§7上次离线: §f{0}\n");
+            sb.append("cmd_stats_total_playtime=\\n§7总游玩时间: §f{0}\n");
+            sb.append("cmd_stats_today_playtime=\\n§7今日游玩（{1}）: §f{0}\n");
+            sb.append("cmd_stats_streak_playtime=\\n§7连续在线时长: §f{0}\n");
+            sb.append("cmd_stats_streak_offline=\\n§7本轮离线宽限: §f{0} / {1}\n");
         } else {
             // en_gb
             sb.append("# Database\n");
@@ -1953,7 +2078,7 @@ public class Messages {
             sb.append("verify_connection_failed=[VERIFY] Failed to get Connection: {0}\n\n");
 
             sb.append("# Commands\n");
-            sb.append("cmd_help=MultiAuth Commands:\\n  /multiauth reload  - Reload config\\n  /multiauth status  - Show plugin status\\n  /multiauth backup  - Force database backup\\n  /multiauth migrate <type> - Migrate database (sqlite|mysql)\\n  /multiauth info <player> - View offline player account info\\n  /multiauth unregister <player> - Delete offline player account\n");
+            sb.append("cmd_help=MultiAuth Commands:\\n  /multiauth reload  - Reload config\\n  /multiauth status  - Show plugin status\\n  /multiauth backup  - Force database backup\\n  /multiauth migrate <type> - Migrate database (sqlite|mysql)\\n  /multiauth info <player> - View offline player account info\\n  /multiauth stats [player] - View playtime stats\\n  /multiauth unregister <player> - Delete offline player account\n");
             sb.append("cmd_no_permission=§cYou don't have permission to use this command.\n");
             sb.append("cmd_status=MultiAuth Status:\\n  Version: {0}\\n  Database: {1}\\n  Mode: {2}\\n  Mojang API: {3}\\n  Total Historic Players: {4}\\n  Premium Players: {5}\n");
             sb.append("cmd_reload_success=§aConfig reloaded successfully\n");
@@ -2064,6 +2189,39 @@ public class Messages {
             sb.append("update_notify_player=§e[MultiAuth] §aNew version available: §f{0} §a(current: {1}) §7§o{2}\n");
             sb.append("update_status_current=§7Current version: §f{0}\n");
             sb.append("update_status_latest=§7Latest version: §f{0}\n");
+
+            sb.append("# Player playtime stats\n");
+            sb.append("stats_backfill_failed=[STATS] Failed to backfill historical player stats: {0}\n");
+            sb.append("stats_get_failed=[STATS] Failed to load stats for {0}\n");
+            sb.append("stats_save_failed=[STATS] Failed to save stats for {0}\n");
+            sb.append("stats_flush_failed=[STATS] Failed to flush playtime for {0}\n");
+            sb.append("stats_recover_failed=[STATS] Failed to recover dangling stats sessions: {0}\n");
+            sb.append("stats_recovered=[STATS] Recovered {0} dangling session(s); last logout approximated from updated_at\n");
+            sb.append("stats_timezone_invalid=[STATS] Invalid timezone \"{0}\", falling back to server timezone {1}\n");
+            sb.append("stats_boundary_invalid=[STATS] Invalid day boundary \"{0}\", falling back to 00:00\n");
+            sb.append("stats_continuity_total_less_than_single=[STATS] Total allowed offline time ({0}s) is smaller than single allowed offline time ({1}s); both limits will be applied\n");
+            sb.append("stats_clock_info=[STATS] timezone={0}, day boundary={1}, max offline={2}s, max total offline={3}s\n");
+            sb.append("stats_meta_save_failed=[STATS] Failed to save stats metadata\n");
+            sb.append("stats_meta_load_failed=[STATS] Failed to load stats metadata\n");
+            sb.append("stats_meta_fallback=[STATS] Failed to read Velocity stats config ({0}), falling back to local config\n");
+            sb.append("stats_start_failed=[STATS] Failed to start stats service: {0}\n");
+            sb.append("stats_unknown=unknown\n");
+            sb.append("stats_duration_days={0}d {1}h {2}m\n");
+            sb.append("stats_duration_hours={0}h {1}m\n");
+            sb.append("stats_duration_minutes={0}m\n");
+            sb.append("stats_duration_seconds={0}s\n");
+            sb.append("stats_duration_zero=0m\n");
+            sb.append("cmd_stats_usage=§eUsage: /multiauth stats [player]\n");
+            sb.append("cmd_stats_self_only=§cYou can only view your own stats.\n");
+            sb.append("cmd_stats_disabled=§cStats are disabled.\n");
+            sb.append("cmd_stats_no_record=§cNo stats found for {0}.\n");
+            sb.append("cmd_stats_header=§6Playtime stats for {0}:\n");
+            sb.append("cmd_stats_first_login=\\n§7First login: §f{0}\n");
+            sb.append("cmd_stats_last_logout=\\n§7Last logout: §f{0}\n");
+            sb.append("cmd_stats_total_playtime=\\n§7Total playtime: §f{0}\n");
+            sb.append("cmd_stats_today_playtime=\\n§7Today's playtime ({1}): §f{0}\n");
+            sb.append("cmd_stats_streak_playtime=\\n§7Continuous online time: §f{0}\n");
+            sb.append("cmd_stats_streak_offline=\\n§7Offline grace used this run: §f{0} / {1}\n");
         }
 
         Files.writeString(target, sb.toString(), StandardCharsets.UTF_8);

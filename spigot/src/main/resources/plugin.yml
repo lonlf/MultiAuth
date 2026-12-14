@@ -10,10 +10,11 @@ website: https://github.com/lonlf
 softdepend:
   - packetevents
   - Multiverse-Core
+  - PlaceholderAPI
 commands:
   multiauth:
     description: MultiAuth management command
-    usage: /multiauth <reload|status|backup|migrate|info|unregister> [args]
+    usage: /multiauth <reload|status|backup|migrate|info|stats|unregister> [args]
   register:
     description: Register an offline account
     usage: /register <password> <confirmPassword>
@@ -31,4 +32,7 @@ permissions:
     default: op
   multiauth.info:
     description: Allows players to view their own account info
+    default: true
+  multiauth.stats:
+    description: Allows players to view their own playtime stats
     default: true

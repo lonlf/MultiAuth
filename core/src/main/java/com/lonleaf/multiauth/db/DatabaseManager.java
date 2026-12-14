@@ -123,4 +123,46 @@ public interface DatabaseManager {
 
     /** 递减 IP 注册账号数（注销账号时） */
     void decrementIpAccountCount(String ip);
+
+    // ==================== 玩家游玩统计 ====================
+
+    /** 获取玩家统计汇总行，不存在或查询失败返回 null */
+    PlayerStatsRecord getPlayerStats(String username);
+
+    /**
+     * 开始一次统计会话（登录/进服）。首次插入时写首次登录时间并清零统计日。
+     * 已存在时保留 first_login，按统计日重置 today_playtime，并写入本次判定好的连续在线状态、会话开始时间。
+     *
+     * @return true 表示写入成功
+     */
+    boolean beginPlayerSession(String username, long now, int epochDay,
+                               long streakPlaytime, long streakOfflineTotal, long streakStart);
+
+    /**
+     * 累加游玩时长（定时 flush）。连续在线时长与总时长同步累加；today 仅在统计日一致时累加，否则重置为本次增量。
+     *
+     * @return true 表示写入成功
+     */
+    boolean addPlayerPlaytime(String username, long totalDelta, long todayDelta, int epochDay, long now);
+
+    /**
+     * 结束统计会话：累加时长、写上次离线时间并清空会话开始时间。
+     *
+     * @return true 表示写入成功
+     */
+    boolean endPlayerSession(String username, long totalDelta, long todayDelta, int epochDay,
+                             long logoutTime, long now);
+
+    /**
+     * 启动恢复：将未正常闭合的会话按 {@code updated_at} 近似为上次离线时间，并清空会话开始时间。
+     *
+     * @return 受影响行数；失败返回 -1
+     */
+    int recoverStatsSessions(long now);
+
+    /** 读取统计配置元数据（单行），不存在或失败返回 null */
+    StatsMetaRecord getStatsMeta();
+
+    /** 保存统计配置元数据（单行 upsert） */
+    boolean saveStatsMeta(StatsMetaRecord meta);
 }

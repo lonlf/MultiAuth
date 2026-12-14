@@ -334,6 +334,16 @@ public class VelocityConfig {
         newConfig.setUpdateCheckEnabled(source.getOrElse("update-check.enabled", true));
         newConfig.setUpdateCheckIntervalHours(source.getIntOrElse("update-check.interval-hours", 24));
 
+        // 玩家游玩统计
+        newConfig.setStatsEnabled(source.getOrElse("stats.enabled", true));
+        newConfig.setStatsFlushIntervalSeconds(source.getIntOrElse("stats.flush-interval-seconds", 60));
+        newConfig.setStatsTimezone(source.getOrElse("stats.timezone", ""));
+        newConfig.setStatsDayBoundary(source.getOrElse("stats.day-boundary", "00:00"));
+        newConfig.setStatsMaxOfflineSeconds(((Number) source.getOrElse(
+                "stats.continuity.max-offline-seconds", 300L)).longValue());
+        newConfig.setStatsMaxTotalOfflineSeconds(((Number) source.getOrElse(
+                "stats.continuity.max-total-offline-seconds", 1800L)).longValue());
+
         // 原子发布：volatile 写，确保其他线程读到完整的新配置
         this.config = newConfig;
     }

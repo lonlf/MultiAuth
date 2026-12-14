@@ -152,6 +152,126 @@ public class SQLiteManager implements DatabaseManager {
     private static final String DECREMENT_IP_ACCOUNT_COUNT_SQL =
             "UPDATE multiauth_ip_stats SET account_count = account_count - 1 WHERE ip = ? AND account_count > 0";
 
+    // ==================== 玩家游玩统计 ====================
+
+    private static final String STATS_TABLE_NAME = "multiauth_player_stats";
+    private static final String STATS_META_TABLE_NAME = "multiauth_stats_meta";
+
+    private static final String CREATE_STATS_TABLE_SQL =
+            "CREATE TABLE IF NOT EXISTS " + STATS_TABLE_NAME + " (" +
+            "username TEXT PRIMARY KEY, " +
+            "first_login INTEGER NOT NULL DEFAULT 0, " +
+            "last_logout INTEGER NOT NULL DEFAULT 0, " +
+            "total_playtime INTEGER NOT NULL DEFAULT 0, " +
+            "today_playtime INTEGER NOT NULL DEFAULT 0, " +
+            "today_epoch_day INTEGER NOT NULL DEFAULT 0, " +
+            "streak_playtime INTEGER NOT NULL DEFAULT 0, " +
+            "streak_offline_total INTEGER NOT NULL DEFAULT 0, " +
+            "streak_start INTEGER NOT NULL DEFAULT 0, " +
+            "session_start INTEGER NOT NULL DEFAULT 0, " +
+            "updated_at INTEGER NOT NULL DEFAULT 0)";
+
+    private static final String CREATE_STATS_META_TABLE_SQL =
+            "CREATE TABLE IF NOT EXISTS " + STATS_META_TABLE_NAME + " (" +
+            "id INTEGER PRIMARY KEY, " +
+            "timezone TEXT NOT NULL, " +
+            "day_boundary TEXT NOT NULL, " +
+            "max_offline_seconds INTEGER NOT NULL DEFAULT 0, " +
+            "max_total_offline_seconds INTEGER NOT NULL DEFAULT 0, " +
+            "enabled INTEGER NOT NULL DEFAULT 1, " +
+            "updated_at INTEGER NOT NULL DEFAULT 0)";
+
+    private static final String GET_STATS_SQL =
+            "SELECT username, first_login, last_logout, total_playtime, today_playtime, today_epoch_day, " +
+            "streak_playtime, streak_offline_total, streak_start, session_start, updated_at " +
+            "FROM " + STATS_TABLE_NAME + " WHERE username = ?";
+
+    private static final String BEGIN_SESSION_SQL =
+            "INSERT INTO " + STATS_TABLE_NAME +
+            " (username, first_login, today_playtime, today_epoch_day, streak_playtime, streak_offline_total, " +
+            "streak_start, session_start, updated_at) VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?)" +
+            " ON CONFLICT(username) DO UPDATE SET" +
+            " first_login = CASE WHEN " + STATS_TABLE_NAME + ".first_login = 0" +
+            " THEN excluded.first_login ELSE " + STATS_TABLE_NAME + ".first_login END," +
+            " today_playtime = CASE WHEN " + STATS_TABLE_NAME + ".today_epoch_day <> excluded.today_epoch_day" +
+            " THEN 0 ELSE " + STATS_TABLE_NAME + ".today_playtime END," +
+            " today_epoch_day = excluded.today_epoch_day," +
+            " streak_playtime = excluded.streak_playtime," +
+            " streak_offline_total = excluded.streak_offline_total," +
+            " streak_start = excluded.streak_start," +
+            " session_start = excluded.session_start," +
+            " updated_at = excluded.updated_at";
+
+    private static final String ADD_PLAYTIME_SQL =
+            "INSERT INTO " + STATS_TABLE_NAME +
+            " (username, total_playtime, today_playtime, today_epoch_day, streak_playtime, updated_at)" +
+            " VALUES (?, ?, ?, ?, ?, ?)" +
+            " ON CONFLICT(username) DO UPDATE SET" +
+            " total_playtime = " + STATS_TABLE_NAME + ".total_playtime + excluded.total_playtime," +
+            " today_playtime = CASE WHEN " + STATS_TABLE_NAME + ".today_epoch_day = excluded.today_epoch_day" +
+            " THEN " + STATS_TABLE_NAME + ".today_playtime + excluded.today_playtime" +
+            " ELSE excluded.today_playtime END," +
+            " today_epoch_day = excluded.today_epoch_day," +
+            " streak_playtime = " + STATS_TABLE_NAME + ".streak_playtime + excluded.streak_playtime," +
+            " updated_at = excluded.updated_at";
+
+    private static final String END_SESSION_SQL =
+            "INSERT INTO " + STATS_TABLE_NAME +
+            " (username, total_playtime, today_playtime, today_epoch_day, streak_playtime, last_logout, " +
+            "session_start, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)" +
+            " ON CONFLICT(username) DO UPDATE SET" +
+            " total_playtime = " + STATS_TABLE_NAME + ".total_playtime + excluded.total_playtime," +
+            " today_playtime = CASE WHEN " + STATS_TABLE_NAME + ".today_epoch_day = excluded.today_epoch_day" +
+            " THEN " + STATS_TABLE_NAME + ".today_playtime + excluded.today_playtime" +
+            " ELSE excluded.today_playtime END," +
+            " today_epoch_day = excluded.today_epoch_day," +
+            " streak_playtime = " + STATS_TABLE_NAME + ".streak_playtime + excluded.streak_playtime," +
+            " last_logout = excluded.last_logout," +
+            " session_start = 0," +
+            " updated_at = excluded.updated_at";
+
+    private static final String RECOVER_SESSIONS_SQL =
+            "UPDATE " + STATS_TABLE_NAME +
+            " SET last_logout = updated_at, session_start = 0, updated_at = ? WHERE session_start > 0";
+
+    private static final String GET_STATS_META_SQL =
+            "SELECT timezone, day_boundary, max_offline_seconds, max_total_offline_seconds, enabled, updated_at " +
+            "FROM " + STATS_META_TABLE_NAME + " WHERE id = 1";
+
+    private static final String SAVE_STATS_META_SQL =
+            "INSERT INTO " + STATS_META_TABLE_NAME +
+            " (id, timezone, day_boundary, max_offline_seconds, max_total_offline_seconds, enabled, updated_at)" +
+            " VALUES (1, ?, ?, ?, ?, ?, ?)" +
+            " ON CONFLICT(id) DO UPDATE SET" +
+            " timezone = excluded.timezone," +
+            " day_boundary = excluded.day_boundary," +
+            " max_offline_seconds = excluded.max_offline_seconds," +
+            " max_total_offline_seconds = excluded.max_total_offline_seconds," +
+            " enabled = excluded.enabled," +
+            " updated_at = excluded.updated_at";
+
+    private static final String BACKFILL_STATS_PLAYERS_SQL =
+            "INSERT INTO " + STATS_TABLE_NAME +
+            " (username, first_login, last_logout, total_playtime, today_playtime, today_epoch_day," +
+            " streak_playtime, streak_offline_total, streak_start, session_start, updated_at)" +
+            " SELECT p.username," +
+            " COALESCE(NULLIF(p.created_at, 0)," +
+            " (SELECT MIN(h.login_time) FROM multiauth_login_history h" +
+            "  WHERE h.username = p.username AND h.success = 1)," +
+            " (SELECT a.register_time FROM multiauth_auth a WHERE a.username = p.username)," +
+            " 0)," +
+            " 0, 0, 0, 0, 0, 0, 0, 0, p.updated_at" +
+            " FROM " + TABLE_NAME + " p" +
+            " WHERE NOT EXISTS (SELECT 1 FROM " + STATS_TABLE_NAME + " s WHERE s.username = p.username)";
+
+    private static final String BACKFILL_STATS_AUTH_SQL =
+            "INSERT INTO " + STATS_TABLE_NAME +
+            " (username, first_login, last_logout, total_playtime, today_playtime, today_epoch_day," +
+            " streak_playtime, streak_offline_total, streak_start, session_start, updated_at)" +
+            " SELECT a.username, a.register_time, 0, 0, 0, 0, 0, 0, 0, 0, a.last_login_time" +
+            " FROM multiauth_auth a" +
+            " WHERE NOT EXISTS (SELECT 1 FROM " + STATS_TABLE_NAME + " s WHERE s.username = a.username)";
+
     private final Path dbPath;
     private final Logger logger;
     private Connection connection;
@@ -210,6 +330,13 @@ public class SQLiteManager implements DatabaseManager {
             // 迁移：首次进入时间与最后登录 IP（如不存在）
             addColumnIfNotExists(stmt, "created_at", "INTEGER NOT NULL DEFAULT 0");
             addColumnIfNotExists(stmt, "last_ip", "TEXT");
+            // 玩家游玩统计表：首次创建时回填历史玩家的首次登录时间（依赖上面已补齐的 created_at）
+            boolean statsTableExisted = statsTableExists(STATS_TABLE_NAME);
+            stmt.execute(CREATE_STATS_TABLE_SQL);
+            stmt.execute(CREATE_STATS_META_TABLE_SQL);
+            if (!statsTableExisted) {
+                backfillStats(stmt);
+            }
         }
     }
 
@@ -759,6 +886,178 @@ public class SQLiteManager implements DatabaseManager {
             ps.executeUpdate();
         } catch (SQLException e) {
             logger.log(Level.WARNING, Messages.get(Messages.DB_DECREMENT_IP_ACCOUNT_FAILED, ip), e);
+        }
+    }
+
+    // ==================== 玩家游玩统计 ====================
+
+    private boolean statsTableExists(String tableName) throws SQLException {
+        try (PreparedStatement ps = connection.prepareStatement(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")) {
+            ps.setString(1, tableName);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    private void backfillStats(Statement stmt) {
+        try {
+            stmt.execute(BACKFILL_STATS_PLAYERS_SQL);
+            stmt.execute(BACKFILL_STATS_AUTH_SQL);
+        } catch (SQLException e) {
+            logger.log(Level.WARNING, Messages.get(Messages.STATS_BACKFILL_FAILED, e.getMessage()), e);
+        }
+    }
+
+    @Override
+    public synchronized PlayerStatsRecord getPlayerStats(String username) {
+        if (!isConnected()) {
+            return null;
+        }
+        try (PreparedStatement ps = connection.prepareStatement(GET_STATS_SQL)) {
+            ps.setString(1, normName(username));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new PlayerStatsRecord(
+                            rs.getString("username"),
+                            rs.getLong("first_login"),
+                            rs.getLong("last_logout"),
+                            rs.getLong("total_playtime"),
+                            rs.getLong("today_playtime"),
+                            rs.getInt("today_epoch_day"),
+                            rs.getLong("streak_playtime"),
+                            rs.getLong("streak_offline_total"),
+                            rs.getLong("streak_start"),
+                            rs.getLong("session_start"),
+                            rs.getLong("updated_at"));
+                }
+            }
+        } catch (SQLException e) {
+            logger.log(Level.WARNING, Messages.get(Messages.STATS_GET_FAILED, username), e);
+        }
+        return null;
+    }
+
+    @Override
+    public synchronized boolean beginPlayerSession(String username, long now, int epochDay,
+                                                   long streakPlaytime, long streakOfflineTotal, long streakStart) {
+        if (!isConnected()) {
+            return false;
+        }
+        try (PreparedStatement ps = connection.prepareStatement(BEGIN_SESSION_SQL)) {
+            ps.setString(1, normName(username));
+            ps.setLong(2, now);
+            ps.setInt(3, epochDay);
+            ps.setLong(4, streakPlaytime);
+            ps.setLong(5, streakOfflineTotal);
+            ps.setLong(6, streakStart);
+            ps.setLong(7, now);
+            ps.setLong(8, now);
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            logger.log(Level.WARNING, Messages.get(Messages.STATS_SAVE_FAILED, username), e);
+            return false;
+        }
+    }
+
+    @Override
+    public synchronized boolean addPlayerPlaytime(String username, long totalDelta, long todayDelta,
+                                                  int epochDay, long now) {
+        if (!isConnected()) {
+            return false;
+        }
+        try (PreparedStatement ps = connection.prepareStatement(ADD_PLAYTIME_SQL)) {
+            ps.setString(1, normName(username));
+            ps.setLong(2, totalDelta);
+            ps.setLong(3, todayDelta);
+            ps.setInt(4, epochDay);
+            ps.setLong(5, totalDelta);
+            ps.setLong(6, now);
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            logger.log(Level.WARNING, Messages.get(Messages.STATS_FLUSH_FAILED, username), e);
+            return false;
+        }
+    }
+
+    @Override
+    public synchronized boolean endPlayerSession(String username, long totalDelta, long todayDelta,
+                                                 int epochDay, long logoutTime, long now) {
+        if (!isConnected()) {
+            return false;
+        }
+        try (PreparedStatement ps = connection.prepareStatement(END_SESSION_SQL)) {
+            ps.setString(1, normName(username));
+            ps.setLong(2, totalDelta);
+            ps.setLong(3, todayDelta);
+            ps.setInt(4, epochDay);
+            ps.setLong(5, totalDelta);
+            ps.setLong(6, logoutTime);
+            ps.setLong(7, now);
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            logger.log(Level.WARNING, Messages.get(Messages.STATS_SAVE_FAILED, username), e);
+            return false;
+        }
+    }
+
+    @Override
+    public synchronized int recoverStatsSessions(long now) {
+        if (!isConnected()) {
+            return -1;
+        }
+        try (PreparedStatement ps = connection.prepareStatement(RECOVER_SESSIONS_SQL)) {
+            ps.setLong(1, now);
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            logger.log(Level.WARNING, Messages.get(Messages.STATS_RECOVER_FAILED, e.getMessage()), e);
+            return -1;
+        }
+    }
+
+    @Override
+    public synchronized StatsMetaRecord getStatsMeta() {
+        if (!isConnected()) {
+            return null;
+        }
+        try (PreparedStatement ps = connection.prepareStatement(GET_STATS_META_SQL);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return new StatsMetaRecord(
+                        rs.getString("timezone"),
+                        rs.getString("day_boundary"),
+                        rs.getLong("max_offline_seconds"),
+                        rs.getLong("max_total_offline_seconds"),
+                        rs.getInt("enabled") != 0,
+                        rs.getLong("updated_at"));
+            }
+        } catch (SQLException e) {
+            logger.log(Level.WARNING, Messages.STATS_META_LOAD_FAILED, e);
+        }
+        return null;
+    }
+
+    @Override
+    public synchronized boolean saveStatsMeta(StatsMetaRecord meta) {
+        if (!isConnected()) {
+            return false;
+        }
+        try (PreparedStatement ps = connection.prepareStatement(SAVE_STATS_META_SQL)) {
+            ps.setString(1, meta.timezone());
+            ps.setString(2, meta.dayBoundary());
+            ps.setLong(3, meta.maxOfflineSeconds());
+            ps.setLong(4, meta.maxTotalOfflineSeconds());
+            ps.setInt(5, meta.enabled() ? 1 : 0);
+            ps.setLong(6, meta.updatedAt());
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            logger.log(Level.WARNING, Messages.STATS_META_SAVE_FAILED, e);
+            return false;
         }
     }
 }

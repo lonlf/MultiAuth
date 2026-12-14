@@ -222,6 +222,21 @@ public class AuthConfig {
     /** 每玩家保留历史记录条数 */
     private int secLoginHistoryMaxRecords = 20;
 
+    // ==================== 玩家游玩统计 ====================
+
+    /** 是否启用玩家游玩统计 */
+    private boolean statsEnabled = true;
+    /** 游玩时长落库间隔（秒） */
+    private int statsFlushIntervalSeconds = 60;
+    /** 统计时区（空 = 服务器本地时区） */
+    private String statsTimezone = "";
+    /** 统计日边界（HH:mm） */
+    private String statsDayBoundary = "00:00";
+    /** 单次可容许离线时间（秒），连续在线判定用 */
+    private long statsMaxOfflineSeconds = 300;
+    /** 本轮累计可容许离线时间（秒），连续在线判定用 */
+    private long statsMaxTotalOfflineSeconds = 1800;
+
     // ==================== 调试 ====================
 
     /** 是否启用 debug 日志（true 输出详细调试日志，false 仅输出生产必要日志） */
@@ -490,4 +505,34 @@ public class AuthConfig {
     public void setSecLoginHistoryEnabled(boolean v) { this.secLoginHistoryEnabled = v; }
     public int getSecLoginHistoryMaxRecords() { return secLoginHistoryMaxRecords; }
     public void setSecLoginHistoryMaxRecords(int v) { this.secLoginHistoryMaxRecords = v; }
+
+    // ==================== 玩家游玩统计 Getters / Setters ====================
+
+    public boolean isStatsEnabled() { return statsEnabled; }
+    public void setStatsEnabled(boolean statsEnabled) { this.statsEnabled = statsEnabled; }
+
+    public int getStatsFlushIntervalSeconds() { return statsFlushIntervalSeconds; }
+    public void setStatsFlushIntervalSeconds(int statsFlushIntervalSeconds) {
+        this.statsFlushIntervalSeconds = statsFlushIntervalSeconds;
+    }
+
+    public String getStatsTimezone() {
+        return statsTimezone != null ? statsTimezone : "";
+    }
+    public void setStatsTimezone(String statsTimezone) {
+        this.statsTimezone = statsTimezone != null ? statsTimezone : "";
+    }
+
+    public String getStatsDayBoundary() {
+        return statsDayBoundary != null ? statsDayBoundary : "00:00";
+    }
+    public void setStatsDayBoundary(String statsDayBoundary) {
+        this.statsDayBoundary = statsDayBoundary != null ? statsDayBoundary : "00:00";
+    }
+
+    public long getStatsMaxOfflineSeconds() { return statsMaxOfflineSeconds; }
+    public void setStatsMaxOfflineSeconds(long v) { this.statsMaxOfflineSeconds = Math.max(0, v); }
+
+    public long getStatsMaxTotalOfflineSeconds() { return statsMaxTotalOfflineSeconds; }
+    public void setStatsMaxTotalOfflineSeconds(long v) { this.statsMaxTotalOfflineSeconds = Math.max(0, v); }
 }

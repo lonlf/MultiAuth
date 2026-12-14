@@ -34,6 +34,7 @@ MultiAuth 有两份配置文件，均在**首次启动时自动生成**（注释
 | `backup` | — | 定时备份、备份目录、最大数量 |
 | `auth` | — | 离线注册登录全部配置（见下） |
 | `session` | — | 会话超时（分钟，0=禁用免登录恢复） |
+| `stats` | — | 玩家游玩统计（时区/日界/离线宽限等，见下） |
 
 ### auth 段（离线注册登录）
 
@@ -42,6 +43,24 @@ MultiAuth 有两份配置文件，均在**首次启动时自动生成**（注释
 - **出生点与位置**：`login-spawn-point`（未登录进服传送点）、`return-last-location`（登录后回上次下线点）
 - **登录后行为**：`force-survival`（强制生存模式）
 - **安全增强**（`auth.security`）：失败计数与冷却、单 IP 账号限制、IP 变更警告、异地登录检测、登录历史
+
+### stats 段（玩家游玩统计）
+
+```yaml
+stats:
+  enabled: true
+  flush-interval-seconds: 60
+  timezone: ""            # 留空=服务器本地时区，例：Asia/Shanghai
+  day-boundary: "00:00"   # 统计日边界 HH:mm
+  continuity:
+    max-offline-seconds: 300        # 单次可容许离线时间（秒）
+    max-total-offline-seconds: 1800 # 本轮累计可容许离线时间（秒）
+```
+
+- `enabled`：统计总开关（proxy 模式下以 Velocity 端为准）
+- `flush-interval-seconds`：在线时长落库间隔，最小 10 秒
+- `timezone` / `day-boundary`：统计日划分依据；早于日界的时刻归入前一个统计日
+- `continuity`：连续在线判定；连续在线时长只累计在线秒数，离线超限在下次登录时重置
 
 ## Velocity 端 config.toml
 
@@ -53,6 +72,7 @@ MultiAuth 有两份配置文件，均在**首次启动时自动生成**（注释
 | `auth-list` | 认证列表（Velocity 侧） |
 | `session-sync-secret` | 会话同步密钥（需与 Spigot 端一致） |
 | `mojang-api` / `database` / `backup` | 与 Spigot 端同义 |
+| `stats` | 玩家游玩统计；proxy 模式下由 Velocity 记账，Spigot 只读并自动采用此处的时区/日界/阈值 |
 
 无 `auth` 段（离线注册登录由 Spigot 子服处理），无 `proxy` 选项（Velocity 始终为代理方）。
 

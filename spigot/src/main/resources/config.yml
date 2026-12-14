@@ -6,7 +6,7 @@
 # 请勿手动修改此值
 # Config version: auto-detected on plugin upgrade; new options are appended to this file with defaults
 # Do not edit this value manually
-config-version: 1
+config-version: 2
 
 # 语言设置
 # 插件启动时会生成 lang/ 文件夹，内含多种语言文件
@@ -405,3 +405,34 @@ session:
   # When enabled, players who quit and rejoin within the timeout do not need to log in again
   # Requires the same IP on both logins
   timeout: 0
+
+# 玩家游玩统计
+# 记录首次登录、上次离线、总游玩时间、当日游玩时间、连续在线时长
+# 代理模式（proxy=true）下由 Velocity 端统一记账，本端只读展示；独立模式由本端记账
+#
+# Player playtime statistics
+# Records first login, last logout, total playtime, today's playtime and continuous online time
+# In proxy mode (proxy=true) Velocity records stats; this server is read-only for display
+# In standalone mode this server records stats
+stats:
+  # 是否启用统计（代理模式下两端都需为 true，实际以 Velocity 为准）
+  # Enable stats (both ends should be true in proxy mode; Velocity is authoritative)
+  enabled: true
+  # 定时落库间隔（秒），最小 10
+  # Flush interval (seconds), minimum 10
+  flush-interval-seconds: 60
+  # 统计时区（IANA 时区 ID，留空=服务器本地时区，例：Asia/Shanghai）
+  # Stats timezone (IANA ID; empty = server local timezone, e.g. Asia/Shanghai)
+  timezone: ""
+  # 统计日边界（HH:mm）；早于该时刻的时间归入前一个统计日
+  # Day boundary (HH:mm); times before it belong to the previous stats day
+  day-boundary: "00:00"
+  # 连续在线判定：离线宽限
+  # Continuous online streak: offline grace limits
+  continuity:
+    # 单次可容许离线时间（秒，0=不容许离线）
+    # Maximum allowed single offline gap in seconds (0 = no offline allowed)
+    max-offline-seconds: 300
+    # 本轮累计可容许离线时间（秒，0=不容许离线）
+    # Maximum total allowed offline time per streak in seconds (0 = no offline allowed)
+    max-total-offline-seconds: 1800

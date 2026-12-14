@@ -12,6 +12,7 @@ import com.lonleaf.multiauth.Core;
 import com.lonleaf.multiauth.Messages;
 import com.lonleaf.multiauth.auth.SessionSyncManager;
 import com.lonleaf.multiauth.command.CommandManager;
+import com.lonleaf.multiauth.listener.StatsListener;
 import com.lonleaf.multiauth.listener.VelocityAuthListener;
 import org.bstats.velocity.Metrics;
 import org.slf4j.Logger;
@@ -33,6 +34,7 @@ public class MultiAuth {
     private VelocityConfig config;
     private VelocityAuthListener authListener;
     private SessionSyncManager sessionSyncManager;
+    private StatsListener statsListener;
 
     @Inject
     public MultiAuth(
@@ -61,6 +63,8 @@ public class MultiAuth {
         java.util.logging.Logger julLogger = new Slf4jLoggerAdapter(logger);
         this.core = new Core(config.getConfig(), dataDirectory, julLogger);
         core.setCurrentVersion(MultiAuth.class.getAnnotation(Plugin.class).version());
+        // 代理模式下由 Velocity 作为游玩统计的记账端
+        core.setStatsRecorder(true);
         boolean ok = core.init();
         if (!ok) {
             logger.error(Messages.get(Messages.DB_INIT_FAILED));
@@ -75,6 +79,10 @@ public class MultiAuth {
                 config.getConfig().isDebug(), () -> config.getConfig().getSessionSyncSecret());
         this.authListener.setSessionSyncManager(sessionSyncManager);
         server.getEventManager().register(this, authListener);
+
+        // 游玩统计：代理登录开始计时，退出代理结束（跨服不触发）
+        this.statsListener = new StatsListener(core);
+        server.getEventManager().register(this, statsListener);
 
         // CommandManager 内部完成 /multiauth 命令注册
         new CommandManager(this, core, config, logger, server);

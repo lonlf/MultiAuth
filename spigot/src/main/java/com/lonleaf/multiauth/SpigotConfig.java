@@ -107,7 +107,12 @@ public class SpigotConfig {
         FileConfiguration migrated = YamlConfiguration.loadConfiguration(new java.io.StringReader(raw));
         List<String> missing = new ArrayList<>();
         for (String key : template.getKeys(true)) {
-            if (!"config-version".equals(key) && !migrated.contains(key)) {
+            // 只追加叶子键：配置段（ConfigurationSection）本身不能作为平铺键追加，
+            // 否则会生成没有冒号的段名（如 "update-check"）导致 YAML 解析失败
+            if ("config-version".equals(key) || template.isConfigurationSection(key)) {
+                continue;
+            }
+            if (!migrated.contains(key)) {
                 missing.add(key);
             }
         }
@@ -128,8 +133,18 @@ public class SpigotConfig {
             append.append("config-version: ").append(latestVersion).append("\n");
         }
 
+        String candidate = raw + append;
+        // 写入前自检：生成的 YAML 必须可解析，避免升级过程把用户配置写坏
         try {
-            writeConfigAtomic(configFile, raw + append);
+            YamlConfiguration validation = new YamlConfiguration();
+            validation.loadFromString(candidate);
+        } catch (Exception e) {
+            logger.warning(Messages.get(Messages.CONFIG_UPGRADE_FAILED,
+                    "generated config is invalid: " + e.getMessage()));
+            return;
+        }
+        try {
+            writeConfigAtomic(configFile, candidate);
         } catch (Exception e) {
             logger.warning(Messages.get(Messages.CONFIG_UPGRADE_FAILED, e.getMessage()));
             return;
@@ -185,17 +200,18 @@ public class SpigotConfig {
     }
 
     /**
-     * 将单个键序列化为 YAML 扁平键形式（如 {@code auth.return-last-location: false}，
-     * 列表值输出顶格块序列），便于追加到现有配置末尾而不破坏原有嵌套结构。
+     * 将单个叶子键序列化为 YAML 扁平键形式（如 {@code auth.return-last-location: false}，
+     * 列表值输出 {@code key:\n- item}），便于追加到现有配置末尾而不破坏原有嵌套结构。
+     * 必须保留冒号：旧实现会丢弃 "x:" 导致生成 "key value" 形式的非法 YAML。
      */
     private String flatYaml(String key, Object value) {
         YamlConfiguration tmp = new YamlConfiguration();
         tmp.set("x", value);
         String s = tmp.saveToString();
-        int nl = s.indexOf('\n');
-        String head = nl >= 0 ? s.substring(0, nl) : s;
-        String rest = nl >= 0 ? s.substring(nl) : "\n";
-        return key + head.substring("x:".length()) + rest;
+        if (s.startsWith("x:")) {
+            return key + s.substring(1);
+        }
+        return key + ": " + value;
     }
 
     /**
@@ -313,6 +329,14 @@ public class SpigotConfig {
         newConfig.setAuthReminderInterval(f.getInt("auth.reminder-interval", 6));
         newConfig.setAuthForceSurvival(f.getBoolean("auth.force-survival", false));
         newConfig.setSessionTimeout(f.getInt("session.timeout", 0));
+
+        // 玩家游玩统计
+        newConfig.setStatsEnabled(f.getBoolean("stats.enabled", true));
+        newConfig.setStatsFlushIntervalSeconds(f.getInt("stats.flush-interval-seconds", 60));
+        newConfig.setStatsTimezone(f.getString("stats.timezone", ""));
+        newConfig.setStatsDayBoundary(f.getString("stats.day-boundary", "00:00"));
+        newConfig.setStatsMaxOfflineSeconds(f.getLong("stats.continuity.max-offline-seconds", 300));
+        newConfig.setStatsMaxTotalOfflineSeconds(f.getLong("stats.continuity.max-total-offline-seconds", 1800));
 
         // 安全增强配置
         newConfig.setSecFailedLoginEnabled(f.getBoolean("auth.security.failed-login.enabled", true));

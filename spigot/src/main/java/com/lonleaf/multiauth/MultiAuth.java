@@ -14,7 +14,9 @@ import com.lonleaf.multiauth.listener.PlayerRestrictionListener;
 import com.lonleaf.multiauth.listener.SessionSyncReceiver;
 import com.lonleaf.multiauth.listener.SpigotAuthListener;
 import com.lonleaf.multiauth.listener.SpigotPacketListener;
+import com.lonleaf.multiauth.listener.StatsListener;
 import com.lonleaf.multiauth.listener.UpdateNotifyListener;
+import com.lonleaf.multiauth.papi.PapiHook;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.nio.file.Path;
@@ -34,6 +36,7 @@ public final class MultiAuth extends JavaPlugin {
     private AuthJoinListener authJoinListener;
     private PlayerRestrictionListener restrictionListener;
     private SessionSyncReceiver sessionSyncReceiver;
+    private PapiHook papiHook;
 
     // 安全增强服务
     private LoginSecurityManager loginSecurityManager;
@@ -55,6 +58,8 @@ public final class MultiAuth extends JavaPlugin {
 
         this.core = new Core(config.getConfig(), dataDirectory, julLogger);
         core.setCurrentVersion(getDescription().getVersion());
+        // 独立模式由 Spigot 记账；proxy=true 时由 Velocity 记账，本端只读展示
+        core.setStatsRecorder(!config.isProxy());
         boolean ok = core.init();
         if (!ok) {
             julLogger.severe(Messages.DB_INIT_FAILED);
@@ -77,6 +82,9 @@ public final class MultiAuth extends JavaPlugin {
 
         this.authListener = new SpigotAuthListener(core, config, this, packetListener);
         getServer().getPluginManager().registerEvents(authListener, this);
+
+        // 游玩统计监听器独立于 auth.enabled 注册
+        getServer().getPluginManager().registerEvents(new StatsListener(core), this);
 
         // 初始化离线玩家注册登录服务
         if (config.getConfig().isAuthEnabled()) {
@@ -139,6 +147,12 @@ public final class MultiAuth extends JavaPlugin {
         // 注册更新通知监听器（在线管理员进服时提示新版本，无副作用）
         getServer().getPluginManager().registerEvents(new UpdateNotifyListener(core, this), this);
 
+        // PlaceholderAPI 可选支持：仅在插件存在时注册 Expansion
+        if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
+            this.papiHook = new PapiHook(this, core.getStatsService());
+            this.papiHook.register();
+        }
+
         getLogger().info(Messages.get(Messages.CONFIG_LOADED, String.valueOf(config.isProxy()),
                 core != null && core.getConfig() != null ? core.getConfig().getDatabaseType() : "unknown"));
         getLogger().info(Messages.get(Messages.CMD_PLUGIN_INFO, getDescription().getVersion()));
@@ -176,6 +190,9 @@ public final class MultiAuth extends JavaPlugin {
         }
         if (sessionSyncReceiver != null) {
             sessionSyncReceiver.unregister();
+        }
+        if (papiHook != null) {
+            papiHook.unregister();
         }
         if (authListener != null) {
             authListener.shutdownExecutor();

@@ -9,6 +9,7 @@ import com.lonleaf.multiauth.command.commands.Command;
 import com.lonleaf.multiauth.command.commands.InfoCommand;
 import com.lonleaf.multiauth.command.commands.MigrateCommand;
 import com.lonleaf.multiauth.command.commands.ReloadCommand;
+import com.lonleaf.multiauth.command.commands.StatsCommand;
 import com.lonleaf.multiauth.command.commands.StatusCommand;
 import com.lonleaf.multiauth.command.commands.UnregisterCommand;
 import com.velocitypowered.api.command.RawCommand;
@@ -27,13 +28,14 @@ import java.util.List;
 public class CommandManager {
 
     private static final List<String> SUBCOMMANDS =
-            Arrays.asList("reload", "migrate", "backup", "status", "info", "unregister");
+            Arrays.asList("reload", "migrate", "backup", "status", "info", "stats", "unregister");
 
     private final Command reloadCommand;
     private final Command migrateCommand;
     private final Command backupCommand;
     private final Command statusCommand;
     private final Command infoCommand;
+    private final Command statsCommand;
     private final Command unregisterCommand;
     private final ProxyServer server;
 
@@ -44,6 +46,7 @@ public class CommandManager {
         this.backupCommand = new BackupCommand(core);
         this.statusCommand = new StatusCommand(server, core);
         this.infoCommand = new InfoCommand(core, server);
+        this.statsCommand = new StatsCommand(core);
         this.unregisterCommand = new UnregisterCommand(core, server, logger);
         registerCommand(plugin, server);
     }
@@ -85,6 +88,7 @@ public class CommandManager {
             results.add(backupCommand.execute(invocation.source(), args));
             results.add(statusCommand.execute(invocation.source(), args));
             results.add(infoCommand.execute(invocation.source(), args));
+            results.add(statsCommand.execute(invocation.source(), args));
             results.add(unregisterCommand.execute(invocation.source(), args));
             if (!results.contains(Boolean.TRUE)) {
                 sendUsage(invocation);
@@ -126,8 +130,9 @@ public class CommandManager {
             if (args.length == 2 && args[0].equalsIgnoreCase("migrate")) {
                 return migrateCommand.suggest(args);
             }
-            // info / unregister 补全在线玩家名
+            // info / stats / unregister 补全在线玩家名
             if (args.length == 2 && (args[0].equalsIgnoreCase("info")
+                    || args[0].equalsIgnoreCase("stats")
                     || args[0].equalsIgnoreCase("unregister"))) {
                 String prefix = args[1].toLowerCase();
                 List<String> names = new ArrayList<>();
